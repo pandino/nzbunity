@@ -193,8 +193,16 @@ export class NZBGet extends Downloader {
   }
 
   async addUrl(url: string, options: NZBAddOptions = {}): Promise<NZBAddUrlResult> {
+    // NZBGet saves the fetched file under this name and only scans files with an .nzb
+    // extension; without it the job is marked as skipped. The extension is stripped
+    // from the job name.
+    let name = options.name || '';
+    if (name && !/\.nzb$/i.test(name)) {
+      name += '.nzb';
+    }
+
     const params: Array<any> = [
-      options.name || '', // NZBFilename,
+      name, // NZBFilename,
       url, // NZBContent,
       options.category || '', // Category,
       options.priority || NZBPriority.normal, // Priority,
