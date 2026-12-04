@@ -37,6 +37,21 @@ function describeNzbgetHistoryStatus(rawStatus) {
     : ucFirst(kind) || undefined;
   return { status: 'Failed', message };
 }
+/**
+ * Base64-encode a string as UTF-8. Plain btoa() throws on any character outside
+ * Latin-1, which NZB subjects (e.g. Japanese titles) often contain.
+ * @param {string} text
+ * @returns {string}
+ */
+function base64Utf8(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
 export class NZBGet extends Downloader {
   /** @param {string} url */
   static generateApiUrlSuggestions(url) {
@@ -259,7 +274,7 @@ export class NZBGet extends Downloader {
   async addFile(filename, content, options = {}) {
     const params = [
       filename, // NZBFilename,
-      btoa(content), // NZBContent,
+      base64Utf8(content), // NZBContent,
       options.category || '', // Category,
       options.priority || NZBPriority.normal, // Priority,
       false, // AddToTop,

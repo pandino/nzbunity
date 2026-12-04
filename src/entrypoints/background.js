@@ -7,6 +7,25 @@ import { setMenuIcon } from '~/utils';
 // Chrome won't run alarms more often than every 30 seconds
 const MIN_ALARM_SECONDS = 30;
 const REFRESH_ALARM = 'refresh';
+
+/**
+ * Fetch an NZB and return its text, unpacking it if the body is gzip data
+ * (detected by its magic bytes, since such servers send no Content-Encoding).
+ * @param {string} url
+ * @returns {Promise<string>}
+ */
+async function fetchNzb(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${response.status}: ${response.statusText}`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+    const stream = new Blob([bytes])
+      .stream()
+      .pipeThrough(new DecompressionStream('gzip'));
+    return await new Response(stream).text();
+  }
+  return new TextDecoder().decode(bytes);
+}
 /**
  * Schedule an alarm to refresh the queue. The client's own timer stops when the
  * service worker is stopped (MV3 does that after ~30s idle); alarms wake it, so
@@ -121,6 +140,29 @@ export default defineBackground(() => {
               .then(sendResponse)
               .catch((err) => {
                 console.error('Error in addFile', err);
+                sendResponse({ success: false, error: err?.message || String(err) });
+              });
+            break;
+          case 'fetchAndAddFile':
+            // For sites that serve gzip-compressed NZBs as plain octet-streams (no
+            // Content-Encoding), which downloaders can't read from a URL add. The
+            // extension fetches and unpacks the file, then uploads the NZB itself.
+            if (!data.url || !data.filename)
+              return sendResponse({
+                success: false,
+                error: 'No URL or filename provided',
+              });
+            fetchNzb(data.url)
+              .then((content) =>
+                Client.getInstance()
+                  .ready()
+                  .then((client) =>
+                    client.addFile(data.filename, content, data.options ?? {}),
+                  ),
+              )
+              .then(sendResponse)
+              .catch((err) => {
+                console.error('Error in fetchAndAddFile', err);
                 sendResponse({ success: false, error: err?.message || String(err) });
               });
             break;
