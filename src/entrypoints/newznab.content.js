@@ -42,8 +42,9 @@ class NewznabContent extends Content {
   }
 
   getCategory(el) {
+    // nzbplanet.net also renders each result as a mobile card (div.br-card)
     const [, category] = el
-      .closest('tr')
+      .closest('tr, .br-card')
       ?.querySelector('[href^="/browse?t"]')
       ?.getAttribute('title')
       ?.replace(/^Browse /, '')
@@ -92,8 +93,9 @@ class NewznabContent extends Content {
       if (this.replaceLinks) {
         a.replaceWith(link);
       } else {
-        if (/nzbplanet\.net/i.test(window.location.host)) {
-          a.closest('td').style.width = '62px';
+        const cell = a.closest('td');
+        if (/nzbplanet\.net/i.test(window.location.host) && cell) {
+          cell.style.width = '62px';
           link.style.margin = '2px 0 0 3px';
         } else {
           link.style.margin = '0 .2em 0 .5em';
