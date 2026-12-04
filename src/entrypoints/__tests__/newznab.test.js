@@ -19,6 +19,7 @@ const nzbplanetPage = `
     <input type="button" class="nzb_multi_operations_download" value="Download NZBs" />
   </div>
   <table id="browsetable">
+    <tr><th class="br-col-links" style="width:4.1%">Links</th></tr>
     <tr id="gui${guid(1)}">
       <td><a href="/browse?t=3040" title="Browse Audio > Lossless">Audio > Lossless</a></td>
       <td class="icons">
@@ -67,6 +68,12 @@ describe('Newznab adapter on nzbplanet.net', () => {
     expect(error).not.toHaveBeenCalled();
     const links = [...document.querySelectorAll('a.NZBUnityLink')];
     expect(links).toHaveLength(2);
+
+    // The theme turns links inside div.icon_nzb into invisible overlays, so ours sits
+    // beside that box, and the fixed-layout Links column is widened to fit it.
+    expect(links[0].closest('.icon_nzb')).toBeNull();
+    expect(links[0].nextElementSibling?.classList.contains('icon_nzb')).toBe(true);
+    expect(document.querySelector('th.br-col-links').style.width).toBe('72px');
 
     // The mobile card link takes its category from the card, not a table row
     links[1].dispatchEvent(new Event('click'));

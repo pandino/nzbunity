@@ -80,6 +80,14 @@ class NewznabContent extends Content {
   }
 
   initializeLinks = () => {
+    // nzbplanet's results table has a fixed layout, so column widths come from the
+    // header; widen the Links column to fit our link beside the site's icons.
+    if (/nzbplanet\.net/i.test(window.location.host)) {
+      for (const th of document.querySelectorAll('#browsetable th.br-col-links')) {
+        th.style.width = '72px';
+      }
+    }
+
     // Create direct download links on individual items
     for (const el of document.querySelectorAll('a[href^="/getnzb/"]')) {
       const a = el;
@@ -90,17 +98,21 @@ class NewznabContent extends Content {
         url,
         category,
       });
+      const isNzbplanet = /nzbplanet\.net/i.test(window.location.host);
+      // nzbplanet's theme makes any link directly inside div.icon_nzb an invisible
+      // 16px overlay (position: absolute; inset: 0; font-size: 0), so place ours
+      // next to that box rather than inside it.
+      const target = (isNzbplanet && a.closest('div.icon_nzb')) || a;
       if (this.replaceLinks) {
-        a.replaceWith(link);
+        target.replaceWith(link);
       } else {
-        const cell = a.closest('td');
-        if (/nzbplanet\.net/i.test(window.location.host) && cell) {
-          cell.style.width = '62px';
-          link.style.margin = '2px 0 0 3px';
+        if (isNzbplanet && a.closest('td')) {
+          link.style.margin = '0 4px 0 0';
+          link.style.verticalAlign = 'middle';
         } else {
           link.style.margin = '0 .2em 0 .5em';
         }
-        a.insertAdjacentElement('beforebegin', link);
+        target.insertAdjacentElement('beforebegin', link);
       }
     }
 
