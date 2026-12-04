@@ -66,6 +66,18 @@ section > div:has(> label + select) {
   }
 }
 
+/* An option with a button beside it (eg. Test) */
+section > div.with-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+
+  > label {
+    margin: 0;
+  }
+}
+
 section > label:has(> input[type='checkbox']),
 section > div:has(label + input),
 section > div:has(label + select) {
@@ -214,6 +226,34 @@ section > div:has(label + select) {
         margin: 0;
       }
     }
+  }
+
+  /* Per-site API key, indented under the site's checkbox */
+  .indexer-apikey {
+    margin: 0.5rem 0 1rem 2rem;
+  }
+
+  /* Label, input and button on one row */
+  .indexer-apikey-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    label,
+    button {
+      flex: 0 0 auto;
+    }
+
+    input {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+  }
+
+  .indexer-apikey p {
+    margin: 0.5rem 0 0;
+    font-size: var(--font-size-sm);
+    opacity: 0.8;
   }
 }
 

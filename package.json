@@ -1,6 +1,6 @@
 {
   "name": "nzbunity",
-  "version": "2.1.4-1",
+  "version": "2.2.1",
   "license": "MPL-2.0",
   "description": "Send and control NZB files directly with SABnzbd or NZBGet download clients.",
   "author": "tumblfeed@gmail.com",
@@ -26,7 +26,11 @@
     "zip": "wxt zip --sources",
     "zip:firefox": "wxt zip -b firefox",
     "zip:all": "wxt zip --sources && wxt zip -b firefox",
-    "compile": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:firefox": "wxt build -b firefox && addons-linter .output/firefox-mv2",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "tsc --noEmit -p jsconfig.json",
     "test": "vitest run --mode test",
     "test:watch": "vitest --mode test",
     "postinstall": "wxt prepare",
@@ -36,20 +40,24 @@
     "compose:clean": "rm -rf test/docker/sabnzbd/Downloads/*; rm -rf test/docker/nzbget/downloads/*"
   },
   "dependencies": {
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "react-icons": "^5.5.0",
-    "react-tooltip": "^5.28.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-icons": "^5.7.0",
+    "react-tooltip": "^6.0.9"
   },
   "devDependencies": {
-    "@types/chrome": "^0.0.309",
-    "@types/react": "^19.0.10",
-    "@types/react-dom": "^19.0.4",
-    "@wxt-dev/module-react": "^1.1.3",
-    "happy-dom": "^17.4.4",
-    "typescript": "^5.8.2",
-    "vitest": "^3.0.8",
-    "wxt": "^0.19.29"
+    "@eslint/js": "^10.0.1",
+    "@wxt-dev/module-react": "^1.2.2",
+    "addons-linter": "^10.17.0",
+    "eslint": "^10.13.0",
+    "eslint-plugin-import-x": "^4.17.1",
+    "globals": "^17.13.0",
+    "happy-dom": "^21.0.3",
+    "prettier": "^3.9.10",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.4",
+    "vitest": "^5.0.5",
+    "wxt": "^0.21.4"
   },
   "prettier": {
     "singleQuote": true,

@@ -43,13 +43,15 @@ To get started, click the "Create" button, and fill in the details.
 
 ### Other Options
 
-- 1-Click Download Providers -- Enable 1-Click features for the given site. This feature modifies most list and detail pages on those sites and presents a direct download button. If the site you use is not listed, NZB download interception will work on any site that does not require an API key or authentication to download NZB files directly.
+- 1-Click Download Providers -- Enable 1-Click features for the given site. This feature modifies most list and detail pages on those sites and presents a direct download button.
+  - Some sites (currently altHUB) no longer show your API key on their pages, so they have an API key field here. Reveal the key on the site's profile page and paste it in.
+  - For other Newznab sites, 1-Click can be activated on the current page with a keyboard shortcut, Alt+Shift+Z by default (change it in your browser's extension shortcut settings).
 - Ignore Categories -- NZB Unity will not send categories to the download client.
 - Simplify Category Names -- Converts category names that contain group and subgroup into just the group name (eg, "Movies > HD" becomes "movies").
 - Default Category -- If no category name can be determined for a particular NZB (either by the site or by category override), this category will be used.
 - Replace Links -- Will replace native download links on most 1-Click supported sites instead of adding a separate button.
-- Refresh Rate -- The toolbar popup is refreshed by polling the server at this specified interval. Default is 15 seconds.
-- Enable Notifications -- Shows a browser notification when an NZB was successfully sent to the server (but not necessarily successfully started downloading). Currently off by default, as it's of limited use at the moment.
+- Refresh Rate -- How often the queue is polled from the server, for the toolbar icon, popup and notifications. Default is 15 seconds. While the browser has the extension idle, polling continues at least every 30 seconds.
+- Enable Notifications -- Shows a browser notification when a download completes or fails (after post-processing), with the reason for a failure when the server gives one. Clicking a notification opens the server's web UI. Off by default; use the Test button next to the option to check that your browser and system allow the notifications.
 
 - Reset -- Deletes all profiles and sets all options to their defaults.
 
@@ -84,7 +86,7 @@ For sites which have 1-click download enabled, a green NZB icon will be shown ne
 
 ## Building
 
-NZB Unity is built primarily in TypeScript and SASS, using a Gulp build process. Node, npm are required.
+NZB Unity is written in JavaScript (a little JSX for the popup and option pages), styled with CSS, and built with the WXT CLI. Node and npm are required.
 
 ### Extension
 
@@ -93,7 +95,8 @@ NZB Unity is built using WXT [https://wxt.dev/](https://wxt.dev/) and the WXT CL
 1. Clone the repository
 1. `npm ci`
 1. `npm run dev` -- Start a browser session with the extension loaded. This will also watch for changes in the source files and automatically rebuilds the extension and hot-reloads the changes.
-1. Make sure that after any changes `npm run test` passes and `npm run build` completes successfully.
+1. After any changes, make sure `npm run test` passes and `npm run build` completes successfully, and that `npm run lint`, `npm run format:check` and `npm run check` report no problems.
+1. Before a release, `npm run lint:firefox` builds the Firefox extension and runs Mozilla's `addons-linter` on it (the same checks as an AMO upload). Its 3 `UNSAFE_VAR_ASSIGNMENT` warnings in the React chunk are React DOM's own code and expected.
 1. Check `package.json` for commands.
 
 Directories:
@@ -106,19 +109,21 @@ Directories:
   - `assets/` -- Static assets (images, css, etc) to be inlined in the extension.
   - `downloader/` -- Download client adapters.
   - `entrypoints/` -- Main entry point for the extension (background, popup, options, content scripts).
-  - `public/` -- Static files to be copied to the build directory (note this is not the same as `assets/`).
+- `public/` -- Static files to be copied to the build directory (note this is not the same as `assets/`).
 - `test/` -- Helpers for unit tests.
 
 ### 1-Click Sites
 
-To build a 1-click site adapter you will need to add a `<sitename>.content.ts` file to `src/entrypoints/` using a format similar to the ones already in the directory; see `omgwtfnzbs.content.ts` or `dognzb.content.ts` for a good example. The file should export a WXT `defineContentScript` function call, and the main function should instantiate a `Content` object. Please see the `Content.ts` class for available options as it does a lot of the heavy lifting for you and only needs a few function defined to get started.
+To build a 1-click site adapter you will need to add a `<sitename>.content.js` file to `src/entrypoints/` using a format similar to the ones already in the directory; see `aninzb.content.js` (the smallest adapter) or `dognzb.content.js` for a good example. The file should export a WXT `defineContentScript` function call, and the main function should instantiate a `Content` object. Please see the `Content.js` class for available options as it does a lot of the heavy lifting for you and only needs a few function defined to get started.
 
-The site will also need to be added to the default list of 1-click sites in `src/store.ts` in `DefaultIndexers`, but this is not necessary for a pull request, you can hardcode the site check or use a name of an existing enabled site for testing.
+The site will also need to be added to the default list of 1-click sites in `src/store.js` in `DefaultIndexers`, but this is not necessary for a pull request, you can hardcode the site check or use a name of an existing enabled site for testing. A unit test (`src/__tests__/structure.test.js`) checks that every adapter in
+`src/entrypoints/` has an entry in `DefaultIndexers` and back, so if a new site is missing from
+the extension, start there.
 
 The head of the file should look something like this:
 
-```typescript
-import { defineContentScript } from 'wxt/sandbox';
+```javascript
+import { defineContentScript } from '#imports';
 import { Content } from '~/Content';
 import { getQueryParam } from '~/utils';
 
